@@ -1,0 +1,6 @@
+*
+!guard-find-backend-api/
+guard-find-backend-api/*
+!guard-find-backend-api/target/
+guard-find-backend-api/target/*
+!guard-find-backend-api/target/guard-find-backend.jar

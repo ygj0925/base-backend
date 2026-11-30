@@ -1,0 +1,55 @@
+name: base-backend
+
+services:
+  mysql:
+    image: mysql:8.4
+    ports:
+      - '127.0.0.1:23306:3306'
+    environment:
+      MYSQL_DATABASE: base_backend
+      MYSQL_ROOT_PASSWORD: ${DB_PWD:?Set DB_PWD in docker/.env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 --silent']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '127.0.0.1:26379:6379'
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build:
+      context: ..
+      dockerfile: docker/guard-find-backend-api/Dockerfile
+    ports:
+      - '127.0.0.1:9090:9090'
+    environment:
+      PROFILES_ACTIVE: dev
+      DB_HOST: mysql
+      DB_NAME: base_backend
+      DB_USER: root
+      DB_PWD: ${DB_PWD:?Set DB_PWD in docker/.env}
+      REDIS_HOST: redis
+    volumes:
+      - file-data:/app/data/file
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+  redis-data:
+  file-data:

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.guardfind.backend.system.mapper.LogMapper">
+    <select id="selectLogPage" resultType="com.guardfind.backend.system.model.resp.log.LogResp">
+        SELECT
+            t1.id,
+            t1.description,
+            t1.module,
+            t1.time_taken,
+            t1.ip,
+            t1.address,
+            t1.browser,
+            t1.os,
+            t1.status,
+            t1.error_msg,
+            t1.create_user,
+            t1.create_time,
+            t2.nickname AS createUserString
+        FROM sys_log AS t1
+        LEFT JOIN sys_user AS t2 ON t2.id = t1.create_user
+        ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectLogList" resultType="com.guardfind.backend.system.model.resp.log.LogResp">
+        SELECT
+            t1.id,
+            t1.description,
+            t1.module,
+            t1.time_taken,
+            t1.ip,
+            t1.address,
+            t1.browser,
+            t1.os,
+            t1.status,
+            t1.error_msg,
+            t1.create_user,
+            t1.create_time,
+            t2.nickname AS createUserString
+        FROM sys_log AS t1
+        LEFT JOIN sys_user AS t2 ON t2.id = t1.create_user
+        ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectDashboardOverviewPv" databaseId="pgsql" resultType="com.guardfind.backend.system.model.resp.dashboard.DashboardOverviewCommonResp">
+        SELECT
+            (SELECT COUNT(*) FROM sys_log) AS total,
+            (SELECT COUNT(*) FROM sys_log WHERE create_time >= CURRENT_DATE AND create_time <![CDATA[ < ]]> CURRENT_DATE + INTERVAL '1 day') AS today,
+            (SELECT COUNT(*) FROM sys_log WHERE create_time >= CURRENT_DATE - INTERVAL '1 day' AND create_time <![CDATA[ < ]]> CURRENT_DATE) AS yesterday
+    </select>
+
+    <select id="selectDashboardOverviewIp" databaseId="pgsql" resultType="com.guardfind.backend.system.model.resp.dashboard.DashboardOverviewCommonResp">
+        SELECT
+                (SELECT COUNT(DISTINCT ip) FROM sys_log) AS total,
+                (SELECT COUNT(DISTINCT ip) FROM sys_log WHERE create_time >= CURRENT_DATE AND create_time <![CDATA[ < ]]> CURRENT_DATE + INTERVAL '1 day') AS today,
+                (SELECT COUNT(DISTINCT ip) FROM sys_log WHERE create_time >= CURRENT_DATE - INTERVAL '1 day' AND create_time <![CDATA[ < ]]> CURRENT_DATE) AS yesterday
+    </select>
+
+    <select id="selectListDashboardAnalysisPv" databaseId="pgsql"
+            resultType="com.guardfind.backend.system.model.resp.dashboard.DashboardChartCommonResp">
+        SELECT
+        TO_CHAR(create_time, 'YYYY-MM') AS name,
+        COUNT(*) AS value
+        FROM sys_log
+        WHERE TO_CHAR(create_time, 'YYYY-MM') IN
+        <foreach collection="months" item="month" separator="," open="(" close=")">
+            #{month}
+        </foreach>
+        GROUP BY name
+        ORDER BY name
+    </select>
+
+    <select id="selectListDashboardAnalysisIp" databaseId="pgsql"
+            resultType="com.guardfind.backend.system.model.resp.dashboard.DashboardChartCommonResp">
+        SELECT
+        TO_CHAR(create_time, 'YYYY-MM') AS name,
+        COUNT(DISTINCT ip) AS value
+        FROM sys_log
+        WHERE TO_CHAR(create_time, 'YYYY-MM') IN
+        <foreach collection="months" item="month" separator="," open="(" close=")">
+            #{month}
+        </foreach>
+        GROUP BY name
+        ORDER BY name
+    </select>
+
+</mapper>
